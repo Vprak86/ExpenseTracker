@@ -18,7 +18,7 @@ A full-stack expense tracking application built with MongoDB, Express.js, React.
 
 **Frontend:**
 - React.js 19
-- React Router v6
+- React Router v7
 - Tailwind CSS
 - Chart.js & react-chartjs-2
 - Axios
@@ -35,7 +35,7 @@ A full-stack expense tracking application built with MongoDB, Express.js, React.
 
 Before running this project, make sure you have:
 
-- Node.js (v16 or higher)
+- Node.js (v20.19 or higher)
 - MongoDB Atlas account
 - npm or yarn package manager
 
@@ -137,7 +137,25 @@ expense-tracker/
 
 ## API Endpoints
 
-See [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) for detailed API documentation.
+All routes are under `/api`. Everything except signup, login and health needs `Authorization: Bearer <token>`.
+
+| Area | Routes |
+|------|--------|
+| Auth | `POST /auth/signup`, `POST /auth/login`, `GET /auth/me`, `PATCH /auth/me` |
+| Expenses | `GET/POST /expenses`, `PUT/DELETE /expenses/:id`, `GET /expenses/stats/dashboard`, `GET /expenses/analytics/category`, `GET /expenses/analytics/monthly` |
+| Udhari | `GET/POST /udhari`, `GET/PUT/DELETE /udhari/:id`, `POST /udhari/:id/payments`, `GET /udhari/analytics` |
+| Health | `GET /health`, `GET /keep-alive` |
+
+## Deploying to Vercel
+
+Create two Vercel projects from the same repository.
+
+1. **Backend**: root directory `backend`. Set `MONGODB_URI`, `JWT_SECRET` (long and random), `JWT_EXPIRE` and `CLIENT_URL` (the frontend address).
+2. **Frontend**: root directory `frontend`. Set `VITE_API_URL` to `https://<backend-address>/api`, then deploy. Redeploy if you change it.
+
+In MongoDB Atlas, allow connections from Vercel under Network Access.
+
+Free Atlas clusters pause after 30 days without activity. The backend's daily cron calls `/api/keep-alive` to prevent this. If the cluster is already paused, resume it in Atlas first. If you host the backend somewhere else, call that URL daily with any scheduler.
 
 ## Contributing
 
