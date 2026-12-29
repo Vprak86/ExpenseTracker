@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FiX } from 'react-icons/fi';
 import { CATEGORIES } from '../constants/categories';
+import { toInputDate } from '../utils/date';
 
 const ExpenseForm = ({ expense, onSubmit, onCancel }) => {
     const [formData, setFormData] = useState({
@@ -8,10 +9,11 @@ const ExpenseForm = ({ expense, onSubmit, onCancel }) => {
         amount: expense?.amount || '',
         category: expense?.category || 'Food',
         type: expense?.type || 'expense',
-        date: expense?.date ? new Date(expense.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        date: expense?.date ? expense.date.split('T')[0] : toInputDate(),
         notes: expense?.notes || ''
     });
     const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
 
     const handleChange = (e) => {
         setFormData({
@@ -43,15 +45,16 @@ const ExpenseForm = ({ expense, onSubmit, onCancel }) => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (validate()) {
-            onSubmit({
-                ...formData,
-                amount: parseFloat(formData.amount)
-            });
-        }
+        if (saving || !validate()) return;
+        setSaving(true); // stops a double click from saving twice
+        await onSubmit({
+            ...formData,
+            amount: parseFloat(formData.amount)
+        });
+        setSaving(false);
     };
 
     return (
@@ -186,6 +189,7 @@ const ExpenseForm = ({ expense, onSubmit, onCancel }) => {
                     )}
                     <button
                         type="submit"
+                        disabled={saving}
                         className="px-6 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg transition-colors"
                     >
                         {expense ? 'Update' : 'Add'} Transaction

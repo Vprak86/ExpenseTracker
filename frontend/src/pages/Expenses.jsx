@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { FiDownload, FiPlus } from 'react-icons/fi';
 import Navbar from '../components/Navbar';
 import ExpenseForm from '../components/ExpenseForm';
@@ -9,7 +9,6 @@ import api from '../utils/api';
 
 const Expenses = () => {
     const [expenses, setExpenses] = useState([]);
-    const [filteredExpenses, setFilteredExpenses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showForm, setShowForm] = useState(false);
     const [editingExpense, setEditingExpense] = useState(null);
@@ -20,17 +19,8 @@ const Expenses = () => {
         endDate: ''
     });
 
-    useEffect(() => {
-        fetchExpenses();
-    }, []);
-
-    useEffect(() => {
-        applyFilters();
-    }, [expenses, filters]);
-
     const fetchExpenses = async () => {
         try {
-            setLoading(true);
             const response = await api.get('/expenses');
             setExpenses(response.data.data.expenses);
         } catch (error) {
@@ -41,7 +31,11 @@ const Expenses = () => {
         }
     };
 
-    const applyFilters = () => {
+    useEffect(() => {
+        fetchExpenses();
+    }, []);
+
+    const filteredExpenses = useMemo(() => {
         let filtered = [...expenses];
 
         // Search filter
@@ -59,18 +53,18 @@ const Expenses = () => {
         // Date range filter
         if (filters.startDate) {
             filtered = filtered.filter(exp =>
-                new Date(exp.date) >= new Date(filters.startDate)
+                exp.date.slice(0, 10) >= filters.startDate
             );
         }
 
         if (filters.endDate) {
             filtered = filtered.filter(exp =>
-                new Date(exp.date) <= new Date(filters.endDate)
+                exp.date.slice(0, 10) <= filters.endDate
             );
         }
 
-        setFilteredExpenses(filtered);
-    };
+        return filtered;
+    }, [expenses, filters]);
 
     const handleAddExpense = async (expenseData) => {
         try {
@@ -179,6 +173,7 @@ const Expenses = () => {
                 {/* Form */}
                 {showForm && (
                     <ExpenseForm
+                        key={editingExpense?._id || 'new'}
                         expense={editingExpense}
                         onSubmit={editingExpense ? handleUpdateExpense : handleAddExpense}
                         onCancel={handleCancelForm}

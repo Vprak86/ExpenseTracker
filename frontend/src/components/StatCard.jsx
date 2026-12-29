@@ -1,4 +1,5 @@
-const StatCard = ({ title, value, icon: Icon, color, trend }) => {
+const StatCard = ({ title, value, icon, color, trend }) => {
+    const Icon = icon;
     return (
         <div className="bg-white dark:bg-dark-card rounded-xl shadow-md p-6 border border-gray-200 dark:border-dark-border hover:shadow-lg transition-shadow">
             <div className="flex items-center justify-between">

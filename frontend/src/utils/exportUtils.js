@@ -1,5 +1,11 @@
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { toInputDate } from './date';
+
+// Quote a CSV cell, and stop spreadsheet apps from running user text as a formula
+const csvCell = (value) => {
+    let text = String(value ?? '');
+    if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+};
 
 export const exportToCSV = (expenses) => {
     if (!expenses || expenses.length === 0) {
@@ -23,29 +29,35 @@ export const exportToCSV = (expenses) => {
     // Combine headers and rows
     const csvContent = [
         headers.join(','),
-        ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+        ...rows.map(row => row.map(csvCell).join(','))
     ].join('\n');
 
     // Create blob and download
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
 
     link.setAttribute('href', url);
-    link.setAttribute('download', `expenses_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `expenses_${toInputDate()}.csv`);
     link.style.visibility = 'hidden';
 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 };
 
-export const exportToPDF = (expenses) => {
+export const exportToPDF = async (expenses) => {
     if (!expenses || expenses.length === 0) {
         alert('No expenses to export');
         return;
     }
 
+    // Loaded only when needed, so the app starts faster
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'),
+        import('jspdf-autotable')
+    ]);
     const doc = new jsPDF();
 
     // Add title
@@ -67,9 +79,9 @@ export const exportToPDF = (expenses) => {
 
     // Add summary
     doc.setFontSize(12);
-    doc.text(`Total Income: ₹${totalIncome.toLocaleString('en-IN')}`, 14, 40);
-    doc.text(`Total Expenses: ₹${totalExpenses.toLocaleString('en-IN')}`, 14, 47);
-    doc.text(`Balance: ₹${(totalIncome - totalExpenses).toLocaleString('en-IN')}`, 14, 54);
+    doc.text(`Total Income: Rs. ${totalIncome.toLocaleString('en-IN')}`, 14, 40);
+    doc.text(`Total Expenses: Rs. ${totalExpenses.toLocaleString('en-IN')}`, 14, 47);
+    doc.text(`Balance: Rs. ${(totalIncome - totalExpenses).toLocaleString('en-IN')}`, 14, 54);
 
     // Prepare table data
     const tableData = expenses.map(expense => [
@@ -77,11 +89,11 @@ export const exportToPDF = (expenses) => {
         expense.title,
         expense.category,
         expense.type,
-        `₹${expense.amount.toLocaleString('en-IN')}`
+        `Rs. ${expense.amount.toLocaleString('en-IN')}`
     ]);
 
     // Add table
-    doc.autoTable({
+    autoTable(doc, {
         startY: 62,
         head: [['Date', 'Title', 'Category', 'Type', 'Amount']],
         body: tableData,
@@ -91,5 +103,5 @@ export const exportToPDF = (expenses) => {
     });
 
     // Save PDF
-    doc.save(`expenses_${new Date().toISOString().split('T')[0]}.pdf`);
+    doc.save(`expenses_${toInputDate()}.pdf`);
 };

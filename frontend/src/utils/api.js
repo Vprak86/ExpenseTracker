@@ -25,7 +25,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        // A wrong password also returns 401; let the login form show that message
+        const isAuthRequest = ['/auth/login', '/auth/signup'].includes(error.config?.url);
+        if (error.response?.status === 401 && !isAuthRequest) {
             // Token expired or invalid
             localStorage.removeItem('token');
             localStorage.removeItem('user');

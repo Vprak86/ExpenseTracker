@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 import api from '../utils/api';
 
 const AuthContext = createContext();
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
     const context = useContext(AuthContext);
     if (!context) {
@@ -12,19 +13,18 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        // Check if user is logged in on mount
-        const token = localStorage.getItem('token');
-        const savedUser = localStorage.getItem('user');
-
-        if (token && savedUser) {
-            setUser(JSON.parse(savedUser));
+    // Restore the saved session before the first render
+    const [user, setUser] = useState(() => {
+        try {
+            const token = localStorage.getItem('token');
+            return token ? JSON.parse(localStorage.getItem('user')) : null;
+        } catch {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            return null;
         }
-        setLoading(false);
-    }, []);
+    });
+    const loading = false;
 
     const signup = async (name, email, password) => {
         try {
@@ -68,12 +68,30 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
     };
 
+    const updateProfile = async (profileData) => {
+        try {
+            const response = await api.patch('/auth/me', profileData);
+            const { user: updatedUser } = response.data.data;
+
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+            setUser(updatedUser);
+
+            return { success: true, user: updatedUser };
+        } catch (error) {
+            return {
+                success: false,
+                message: error.response?.data?.message || 'Profile update failed'
+            };
+        }
+    };
+
     const value = {
         user,
         loading,
         signup,
         login,
         logout,
+        updateProfile,
         isAuthenticated: !!user
     };
 

@@ -9,6 +9,7 @@ import {
     Tooltip,
     Legend
 } from 'chart.js';
+import { useTheme } from '../../context/ThemeContext';
 
 ChartJS.register(
     CategoryScale,
@@ -21,6 +22,7 @@ ChartJS.register(
 );
 
 const MonthlyChart = ({ data }) => {
+    const { isDark } = useTheme(); // redraws the chart when the theme is switched
     if (!data || data.length === 0) {
         return (
             <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">
@@ -36,7 +38,8 @@ const MonthlyChart = ({ data }) => {
     const expenseData = {};
 
     data.forEach(item => {
-        const monthKey = `${item._id.year}-${item._id.month}`;
+        // zero-padded so that October sorts after February
+        const monthKey = `${item._id.year}-${String(item._id.month).padStart(2, '0')}`;
         const monthLabel = `${monthNames[item._id.month - 1]} ${item._id.year}`;
 
         if (item._id.type === 'income') {
@@ -79,7 +82,7 @@ const MonthlyChart = ({ data }) => {
             legend: {
                 position: 'top',
                 labels: {
-                    color: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#374151',
+                    color: isDark ? '#e5e7eb' : '#374151',
                     padding: 15,
                     font: {
                         size: 12
@@ -100,21 +103,21 @@ const MonthlyChart = ({ data }) => {
             y: {
                 beginAtZero: true,
                 ticks: {
-                    color: document.documentElement.classList.contains('dark') ? '#9ca3af' : '#6b7280',
+                    color: isDark ? '#9ca3af' : '#6b7280',
                     callback: function (value) {
                         return '₹' + value.toLocaleString('en-IN');
                     }
                 },
                 grid: {
-                    color: document.documentElement.classList.contains('dark') ? '#374151' : '#e5e7eb'
+                    color: isDark ? '#374151' : '#e5e7eb'
                 }
             },
             x: {
                 ticks: {
-                    color: document.documentElement.classList.contains('dark') ? '#9ca3af' : '#6b7280'
+                    color: isDark ? '#9ca3af' : '#6b7280'
                 },
                 grid: {
-                    color: document.documentElement.classList.contains('dark') ? '#374151' : '#e5e7eb'
+                    color: isDark ? '#374151' : '#e5e7eb'
                 }
             }
         }

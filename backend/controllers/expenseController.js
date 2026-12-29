@@ -1,5 +1,6 @@
 import Expense from '../models/Expense.js';
 import mongoose from 'mongoose';
+import { escapeRegex, endOfDay } from '../utils/helpers.js';
 
 // @desc    Create new expense
 // @route   POST /api/expenses
@@ -33,6 +34,10 @@ export const createExpense = async (req, res) => {
         });
     } catch (error) {
         console.error('Create expense error:', error);
+
+        if (error.name === 'CastError') {
+            return res.status(400).json({ status: 'error', message: `Invalid value for ${error.path}` });
+        }
 
         if (error.name === 'ValidationError') {
             const messages = Object.values(error.errors).map(err => err.message);
@@ -73,15 +78,16 @@ export const getExpenses = async (req, res) => {
                 query.date.$gte = new Date(startDate);
             }
             if (endDate) {
-                query.date.$lte = new Date(endDate);
+                query.date.$lte = endOfDay(endDate);
             }
         }
 
         if (search) {
-            query.title = { $regex: search, $options: 'i' }; // Case-insensitive search
+            query.title = { $regex: escapeRegex(search), $options: 'i' }; // Case-insensitive search
         }
 
-        const expenses = await Expense.find(query).sort({ date: -1 });
+        const limit = Math.max(parseInt(req.query.limit, 10) || 0, 0); // 0 = no limit
+        const expenses = await Expense.find(query).sort({ date: -1, createdAt: -1 }).limit(limit);
 
         res.status(200).json({
             status: 'success',
@@ -131,10 +137,16 @@ export const updateExpense = async (req, res) => {
         }
 
         // Update expense
+        // Only these fields may be changed by the client (never userId)
+        const updates = {};
+        for (const field of ['title', 'amount', 'category', 'type', 'date', 'notes']) {
+            if (req.body[field] !== undefined) updates[field] = req.body[field];
+        }
+
         expense = await Expense.findByIdAndUpdate(
             id,
-            req.body,
-            { new: true, runValidators: true }
+            updates,
+            { returnDocument: 'after', runValidators: true }
         );
 
         res.status(200).json({
@@ -144,6 +156,10 @@ export const updateExpense = async (req, res) => {
         });
     } catch (error) {
         console.error('Update expense error:', error);
+
+        if (error.name === 'CastError') {
+            return res.status(400).json({ status: 'error', message: `Invalid value for ${error.path}` });
+        }
 
         if (error.name === 'ValidationError') {
             const messages = Object.values(error.errors).map(err => err.message);

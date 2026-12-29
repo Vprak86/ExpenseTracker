@@ -1,10 +1,12 @@
 import { Pie } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { CATEGORY_COLORS } from '../../constants/categories';
+import { useTheme } from '../../context/ThemeContext';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 const CategoryChart = ({ data }) => {
+    const { isDark } = useTheme(); // redraws the chart when the theme is switched
     if (!data || data.length === 0) {
         return (
             <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">
@@ -32,7 +34,7 @@ const CategoryChart = ({ data }) => {
             legend: {
                 position: 'bottom',
                 labels: {
-                    color: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#374151',
+                    color: isDark ? '#e5e7eb' : '#374151',
                     padding: 15,
                     font: {
                         size: 12
